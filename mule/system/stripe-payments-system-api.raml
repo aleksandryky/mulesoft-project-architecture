@@ -1,0 +1,64 @@
+#%RAML 1.0
+title: Stripe Payments System API
+version: v1
+baseUri: https://internal.example.com/stripe/{version}
+protocols: [ HTTPS ]
+mediaType: application/json
+
+documentation:
+  - title: Overview
+    content: |
+      System API in front of Stripe. Normalizes payment operations for use by
+      process APIs like Order Orchestration, hiding Stripe-specific details.
+
+types:
+  CreateChargeRequest:
+    type: object
+    properties:
+      paymentMethodId: string
+      amount: number
+      currency: string
+      description?: string
+
+  CreateChargeResponse:
+    type: object
+    properties:
+      chargeId: string
+      status: string
+      amount: number
+      currency: string
+
+/charges:
+  post:
+    displayName: Create and capture a charge
+    body:
+      application/json:
+        type: CreateChargeRequest
+        example: |
+          {
+            "paymentMethodId": "pm_123456789",
+            "amount": 5998,
+            "currency": "usd",
+            "description": "Order ORD-20260318-0001"
+          }
+    responses:
+      201:
+        body:
+          application/json:
+            type: CreateChargeResponse
+            example: |
+              {
+                "chargeId": "ch_1XYZ...",
+                "status": "succeeded",
+                "amount": 5998,
+                "currency": "usd"
+              }
+      402:
+        body:
+          application/json:
+            example: |
+              {
+                "error": "PAYMENT_REQUIRED",
+                "message": "Card declined"
+              }
+

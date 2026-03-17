@@ -1,0 +1,39 @@
+#%RAML 1.0
+title: SAP ERP System API
+version: v1
+baseUri: https://internal.example.com/sap-erp/{version}
+protocols: [ HTTPS ]
+mediaType: application/json
+
+documentation:
+  - title: Overview
+    content: |
+      System API in front of SAP ERP. Exposes simplified operations to update
+      inventory and create outbound delivery / order records.
+
+types:
+  InventoryAdjustment:
+    type: object
+    properties:
+      productId: string
+      quantityDelta: integer
+
+  InventorySyncResult:
+    type: object
+    properties:
+      status: string
+      message?: string
+
+/inventory:
+  post:
+    displayName: Adjust inventory
+    description: Decrease stock in ERP for ordered items.
+    body:
+      application/json:
+        type: InventoryAdjustment[]
+    responses:
+      202:
+        body:
+          application/json:
+            type: InventorySyncResult
+

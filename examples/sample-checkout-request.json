@@ -1,0 +1,9 @@
+{
+  "items": [
+    { "productId": "SKU-1000", "quantity": 2 },
+    { "productId": "SKU-2000", "quantity": 1 }
+  ],
+  "email": "customer@example.com",
+  "paymentMethodId": "pm_demo_123"
+}
+

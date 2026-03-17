@@ -1,0 +1,61 @@
+#%RAML 1.0
+title: Order Orchestration Process API
+version: v1
+baseUri: https://internal.example.com/order-orchestration/{version}
+protocols: [ HTTPS ]
+mediaType: application/json
+
+documentation:
+  - title: Overview
+    content: |
+      Process API that orchestrates checkout across catalog (MySQL), payments (Stripe),
+      orders (MySQL) and ERP (SAP). Called by the Ecommerce Experience API.
+
+uses:
+  common: ../libraries/common-types.raml
+
+types:
+  OrderItem:
+    type: object
+    properties:
+      productId: string
+      quantity: integer
+
+  CheckoutCommand:
+    type: object
+    properties:
+      items:
+        type: OrderItem[]
+        minItems: 1
+      email: string
+      paymentMethodId: string
+
+  CheckoutResult:
+    type: object
+    properties:
+      orderId: string
+      paymentStatus: string
+      amount: number
+      currency: string
+      erpSyncStatus: string
+
+/orders:
+  post:
+    displayName: Orchestrate checkout
+    description: |
+      Validates stock and prices, charges payment via Stripe, persists the order
+      in MySQL and initiates ERP sync.
+    body:
+      application/json:
+        type: CheckoutCommand
+    responses:
+      201:
+        body:
+          application/json:
+            type: CheckoutResult
+      409:
+        description: Business conflict, e.g. stock not available or price mismatch.
+        body:
+          application/json:
+            type: common.ErrorResponse
+

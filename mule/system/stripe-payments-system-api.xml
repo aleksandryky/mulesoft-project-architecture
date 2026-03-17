@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:json="http://www.mulesoft.org/schema/mule/json"
+      xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/json http://www.mulesoft.org/schema/mule/json/current/mule-json.xsd">
+
+    <http:listener-config name="stripe-system-http"
+                          host="0.0.0.0"
+                          port="8084" />
+
+    <http:request-config name="stripe-api-http"
+                         protocol="HTTPS"
+                         host="${stripe.base.url}"
+                         port="443"/>
+
+    <flow name="create-charge">
+        <http:listener config-ref="stripe-system-http" path="/stripe/v1/charges"/>
+        <!-- In a real app, map to Stripe API request format and add auth header -->
+        <set-variable variableName="chargeRequest" value="#[payload]"/>
+        <!-- Simulate Stripe call -->
+        <set-payload value="#[{
+          chargeId: 'ch_demo_1',
+          status: 'succeeded',
+          amount: vars.chargeRequest.amount,
+          currency: vars.chargeRequest.currency
+        }]"/>
+    </flow>
+
+</mule>
+

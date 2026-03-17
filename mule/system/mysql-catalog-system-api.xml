@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:db="http://www.mulesoft.org/schema/mule/db"
+      xmlns:json="http://www.mulesoft.org/schema/mule/json"
+      xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+        http://www.mulesoft.org/schema/mule/json http://www.mulesoft.org/schema/mule/json/current/mule-json.xsd">
+
+    <http:listener-config name="catalog-system-http"
+                          host="0.0.0.0"
+                          port="8082" />
+
+    <db:mysql-config name="catalog-db"
+                     host="${mysql.catalog.host}"
+                     port="${mysql.catalog.port}"
+                     user="${mysql.catalog.user}"
+                     password="${mysql.catalog.password}"
+                     database="${mysql.catalog.database}" />
+
+    <flow name="list-products">
+        <http:listener config-ref="catalog-system-http" path="/catalog/v1/products"/>
+        <db:select config-ref="catalog-db" doc:name="Select products">
+            <db:sql><![CDATA[
+                SELECT id, name, description, price, currency, stock
+                FROM products
+            ]]></db:sql>
+        </db:select>
+        <json:object-to-json-transformer/>
+    </flow>
+
+    <flow name="get-product-by-id">
+        <http:listener config-ref="catalog-system-http" path="/catalog/v1/products/{id}"/>
+        <db:select config-ref="catalog-db" doc:name="Select product by id">
+            <db:sql><![CDATA[
+                SELECT id, name, description, price, currency, stock
+                FROM products
+                WHERE id = :id
+            ]]></db:sql>
+            <db:input-parameters>
+                #[{ id: attributes.uriParams.id }]
+            </db:input-parameters>
+        </db:select>
+        <json:object-to-json-transformer/>
+    </flow>
+
+</mule>
+

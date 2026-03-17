@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:apikit="http://www.mulesoft.org/schema/mule/apikit"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:json="http://www.mulesoft.org/schema/mule/json"
+      xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/apikit http://www.mulesoft.org/schema/mule/apikit/current/mule-apikit.xsd
+        http://www.mulesoft.org/schema/mule/json http://www.mulesoft.org/schema/mule/json/current/mule-json.xsd">
+
+    <http:listener-config name="ecommerce-experience-http"
+                          host="0.0.0.0"
+                          port="8081" />
+
+    <apikit:config name="ecommerce-experience-config"
+                   raml="ecommerce-experience-api.raml"
+                   http:listenerConfig-ref="ecommerce-experience-http" />
+
+    <flow name="ecommerce-experience-main">
+        <http:listener config-ref="ecommerce-experience-http" path="/ecommerce/*"/>
+        <apikit:router config-ref="ecommerce-experience-config"/>
+    </flow>
+
+    <!-- GET /products -->
+    <flow name="get:/products:ecommerce-experience-config">
+        <http:request method="GET"
+                      url="http://localhost:8082/catalog/v1/products"
+                      doc:name="Call Catalog System API"/>
+        <json:json-to-object-transformer returnClass="java.util.List"/>
+    </flow>
+
+    <!-- POST /checkout -->
+    <flow name="post:/checkout:ecommerce-experience-config">
+        <!-- Delegate orchestration to process API -->
+        <http:request method="POST"
+                      url="http://localhost:8083/order-orchestration/v1/orders"
+                      sendBodyMode="ALWAYS"
+                      doc:name="Call Order Orchestration Process API"/>
+        <json:json-to-object-transformer returnClass="java.util.Map"/>
+    </flow>
+
+</mule>
+

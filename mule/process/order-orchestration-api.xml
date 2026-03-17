@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:apikit="http://www.mulesoft.org/schema/mule/apikit"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:json="http://www.mulesoft.org/schema/mule/json"
+      xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/apikit http://www.mulesoft.org/schema/mule/apikit/current/mule-apikit.xsd
+        http://www.mulesoft.org/schema/mule/json http://www.mulesoft.org/schema/mule/json/current/mule-json.xsd">
+
+    <http:listener-config name="order-orchestration-http"
+                          host="0.0.0.0"
+                          port="8083" />
+
+    <apikit:config name="order-orchestration-config"
+                   raml="order-orchestration-api.raml"
+                   http:listenerConfig-ref="order-orchestration-http" />
+
+    <flow name="order-orchestration-main">
+        <http:listener config-ref="order-orchestration-http" path="/order-orchestration/*"/>
+        <apikit:router config-ref="order-orchestration-config"/>
+    </flow>
+
+    <!-- POST /orders -->
+    <flow name="post:/orders:order-orchestration-config">
+        <!-- Body from Experience API: items, email, paymentMethodId -->
+
+        <!-- 1) Validate products / prices via catalog system API -->
+        <set-variable variableName="checkoutPayload" value="#[payload]"/>
+        <http:request method="GET"
+                      url="http://localhost:8082/catalog/v1/products"
+                      doc:name="Get Catalog Snapshot"/>
+        <set-variable variableName="catalog" value="#[payload]"/>
+
+        <!-- In a real implementation, validate stock & prices here -->
+
+        <!-- 2) Create Stripe charge via payments system API -->
+        <set-payload value="#[{
+          paymentMethodId: vars.checkoutPayload.paymentMethodId,
+          amount: 5998,
+          currency: 'usd',
+          description: 'Order via MuleSoft demo'
+        }]"/>
+        <http:request method="POST"
+                      url="http://localhost:8084/stripe/v1/charges"
+                      sendBodyMode="ALWAYS"
+                      doc:name="Call Stripe System API"/>
+        <set-variable variableName="stripeCharge" value="#[payload]"/>
+
+        <!-- 3) Persist order via MySQL Orders System API -->
+        <set-payload value="#[{
+          id: 'ORD-20260318-0001',
+          email: vars.checkoutPayload.email,
+          totalAmount: 59.98,
+          currency: 'USD',
+          status: 'CREATED',
+          createdAt: now(),
+          items: vars.checkoutPayload.items
+        }]"/>
+        <http:request method="POST"
+                      url="http://localhost:8085/mysql-orders/v1/orders"
+                      sendBodyMode="ALWAYS"
+                      doc:name="Call MySQL Orders System API"/>
+        <set-variable variableName="orderRecord" value="#[payload]"/>
+
+        <!-- 4) Trigger SAP ERP inventory sync (fire and forget style) -->
+        <set-payload value="#[vars.checkoutPayload.items]"/>
+        <http:request method="POST"
+                      url="http://localhost:8086/sap-erp/v1/inventory"
+                      sendBodyMode="ALWAYS"
+                      doc:name="Call SAP ERP System API"/>
+        <set-variable variableName="erpResult" value="#[payload]"/>
+
+        <!-- Build response for experience API -->
+        <set-payload value="#[{
+          orderId: vars.orderRecord.id,
+          paymentStatus: vars.stripeCharge.status,
+          amount: vars.orderRecord.totalAmount,
+          currency: vars.orderRecord.currency,
+          erpSyncStatus: vars.erpResult.status
+        }]"/>
+    </flow>
+
+</mule>
+

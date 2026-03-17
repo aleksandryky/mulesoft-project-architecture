@@ -1,0 +1,49 @@
+#%RAML 1.0
+title: MySQL Catalog System API
+version: v1
+baseUri: https://internal.example.com/mysql-catalog/{version}
+protocols: [ HTTPS ]
+mediaType: application/json
+
+documentation:
+  - title: Overview
+    content: |
+      System API in front of the MySQL product catalog database. Provides stable
+      product read operations for process and experience APIs.
+
+types:
+  ProductRecord:
+    type: object
+    properties:
+      id: string
+      name: string
+      description?: string
+      price: number
+      currency: string
+      stock: integer
+
+/products:
+  get:
+    displayName: List products
+    responses:
+      200:
+        body:
+          application/json:
+            type: ProductRecord[]
+
+  /{id}:
+    uriParameters:
+      id: string
+    get:
+      displayName: Get product by id
+      responses:
+        200:
+          body:
+            application/json:
+              type: ProductRecord
+        404:
+          body:
+            application/json:
+              example: |
+                { "error": "NOT_FOUND", "message": "Product not found" }
+

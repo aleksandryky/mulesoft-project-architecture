@@ -1,0 +1,122 @@
+#%RAML 1.0
+title: Ecommerce Experience API
+version: v1
+baseUri: https://api.example.com/ecommerce/{version}
+protocols: [ HTTPS ]
+mediaType: application/json
+
+documentation:
+  - title: Overview
+    content: |
+      Experience API used by the Next.js storefront to browse products and place orders.
+
+types:
+  Product:
+    type: object
+    properties:
+      id: string
+      name: string
+      description?: string
+      price:
+        type: number
+        format: double
+      currency: string
+      availableStock: integer
+
+  OrderItem:
+    type: object
+    properties:
+      productId: string
+      quantity: integer
+
+  CheckoutRequest:
+    type: object
+    properties:
+      items:
+        type: OrderItem[]
+        minItems: 1
+      email: string
+      paymentMethodId: string
+
+  CheckoutResponse:
+    type: object
+    properties:
+      orderId: string
+      paymentStatus: string
+      amount: number
+      currency: string
+
+/products:
+  get:
+    displayName: List products
+    responses:
+      200:
+        body:
+          application/json:
+            type: Product[]
+            example: |
+              [
+                {
+                  "id": "SKU-1000",
+                  "name": "Wireless Mouse",
+                  "description": "Ergonomic wireless mouse",
+                  "price": 29.99,
+                  "currency": "USD",
+                  "availableStock": 42
+                }
+              ]
+
+  /{id}:
+    uriParameters:
+      id: string
+    get:
+      displayName: Get product details
+      responses:
+        200:
+          body:
+            application/json:
+              type: Product
+        404:
+          body:
+            application/json:
+              example: |
+                {
+                  "error": "PRODUCT_NOT_FOUND",
+                  "message": "Product not found"
+                }
+
+/checkout:
+  post:
+    displayName: Create order and charge payment
+    body:
+      application/json:
+        type: CheckoutRequest
+        example: |
+          {
+            "items": [
+              { "productId": "SKU-1000", "quantity": 2 }
+            ],
+            "email": "customer@example.com",
+            "paymentMethodId": "pm_123456789"
+          }
+    responses:
+      201:
+        body:
+          application/json:
+            type: CheckoutResponse
+            example: |
+              {
+                "orderId": "ORD-20260318-0001",
+                "paymentStatus": "CAPTURED",
+                "amount": 59.98,
+                "currency": "USD"
+              }
+      400:
+        body:
+          application/json:
+            example: |
+              {
+                "error": "INVALID_REQUEST",
+                "message": "Stock not available for one or more items"
+              }
+
